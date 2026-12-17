@@ -2,7 +2,6 @@
 
 import os
 import sys
-import tempfile
 
 ENTRY = "2030: my dentist's robot remembers all 32 teeth, my calendar remembers everything, and I still say 'you too' when the waiter says enjoy your meal."
 
@@ -20,27 +19,12 @@ def validate(text):
     return text
 
 
-def write_atomically(path, text):
-    directory = os.path.dirname(path)
-    os.makedirs(directory, exist_ok=True)
-    fd, temp_path = tempfile.mkstemp(dir=directory, prefix=".entry-", suffix=".tmp")
-    try:
-        with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as handle:
-            handle.write(text + "\n")
-            handle.flush()
-            os.fsync(handle.fileno())
-        os.replace(temp_path, path)
-    except BaseException:
-        try:
-            os.unlink(temp_path)
-        except FileNotFoundError:
-            pass
-        raise
-
-
 def main():
     line = validate(ENTRY)
-    write_atomically(OUTPUT_PATH, line)
+    os.makedirs("/output", exist_ok=True)
+    with open("/output/entry.txt", "w", encoding="utf-8", newline="\n") as handle:
+        handle.write(line + "\n")
+    os.chmod("/output/entry.txt", 0o644)
     print(line)
     print(
         f"wrote {len(line)} characters / {len(line.split())} words to {OUTPUT_PATH}",
